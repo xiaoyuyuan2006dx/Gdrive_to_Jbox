@@ -1,0 +1,544 @@
+/* Jbox Stream Previewer — Host-page Overlay, Cute Yellow Dock, Intro Popover & Smooth Inline Badges */
+/* Strict jbox-sp-* prefix to avoid colliding with pan.sjtu.edu.cn styles */
+
+.jbox-sp-lock-scroll {
+  overflow: hidden !important;
+}
+
+.jbox-sp-overlay-root {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483647 !important;
+  background: #0b0c10 !important;
+}
+
+.jbox-sp-overlay-iframe {
+  width: 100% !important;
+  height: 100% !important;
+  border: none !important;
+  display: block !important;
+  background: #0b0c10 !important;
+}
+
+/* --- Bottom-Right Floating Dock --- */
+.jbox-sp-dock {
+  position: fixed !important;
+  right: 22px !important;
+  bottom: 24px !important;
+  z-index: 2147483600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 6px !important;
+  border-radius: 16px !important;
+  background: rgba(20, 23, 31, 0.9) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  backdrop-filter: blur(14px) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif !important;
+}
+
+.jbox-sp-group {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  max-width: 280px !important;
+  opacity: 1 !important;
+  overflow: visible !important;
+  transition: max-width 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease !important;
+}
+
+.jbox-sp-dock.jbox-sp-collapsed .jbox-sp-group {
+  max-width: 0 !important;
+  opacity: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+}
+
+.jbox-sp-btn {
+  appearance: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  height: 34px !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: #f3f4f6 !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  padding: 0 12px !important;
+  border-radius: 11px !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  transform: translate3d(0, 0, 0) !important;
+  will-change: transform !important;
+  transition: transform 320ms cubic-bezier(0.25, 0.8, 0.25, 1),
+    box-shadow 320ms cubic-bezier(0.25, 0.8, 0.25, 1),
+    background-color 240ms ease,
+    border-color 240ms ease !important;
+}
+
+/* Visible, graceful float-up on hover and smooth settle down on leave */
+.jbox-sp-btn:hover {
+  transform: translate3d(0, -2.5px, 0) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22) !important;
+}
+
+.jbox-sp-btn:active {
+  transform: translate3d(0, 0, 0) scale(0.975) !important;
+  transition-duration: 110ms !important;
+}
+
+.jbox-sp-btn svg {
+  width: 15px !important;
+  height: 15px !important;
+  flex-shrink: 0 !important;
+}
+
+.jbox-sp-toggle {
+  padding: 0 9px !important;
+  gap: 5px !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+
+.jbox-sp-brand-emblem {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 3px !important;
+  flex-shrink: 0 !important;
+}
+
+.jbox-sp-brand-dot {
+  width: 6.5px !important;
+  height: 6.5px !important;
+  border-radius: 999px !important;
+  background: #f8c112 !important;
+  box-shadow: 0 0 6px rgba(248, 193, 18, 0.5) !important;
+  display: inline-block !important;
+  flex-shrink: 0 !important;
+}
+
+.jbox-sp-brand-dot.is-secondary {
+  background: #7a99cf !important;
+  box-shadow: 0 0 6px rgba(122, 153, 207, 0.45) !important;
+}
+
+.jbox-sp-toggle-arrow {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.jbox-sp-dock.jbox-sp-collapsed .jbox-sp-toggle-arrow {
+  transform: rotate(180deg) !important;
+}
+
+.jbox-sp-btn-icon {
+  width: 34px !important;
+  padding: 0 !important;
+}
+
+/* Cute Prominent Honey-Yellow "开始使用" CTA Button Block */
+.jbox-sp-btn-enter {
+  height: 36px !important;
+  padding: 0 16px !important;
+  border-radius: 12px !important;
+  background: linear-gradient(135deg, #ffd84d 0%, #f8c112 100%) !important;
+  border: 1px solid rgba(255, 232, 138, 0.78) !important;
+  color: #1c1f2b !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em !important;
+  box-shadow: 0 4px 14px rgba(248, 193, 18, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
+}
+
+.jbox-sp-btn-enter:hover {
+  transform: translate3d(0, -3px, 0) !important;
+  box-shadow: 0 10px 24px rgba(248, 193, 18, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+}
+
+.jbox-sp-btn-enter svg {
+  width: 14px !important;
+  height: 14px !important;
+  color: #262b3d !important;
+}
+
+/* --- On-Page Intro Popover ("?" button) --- */
+.jbox-sp-intro-popover {
+  position: fixed !important;
+  right: 22px !important;
+  bottom: 82px !important;
+  z-index: 2147483610 !important;
+  width: min(352px, calc(100vw - 32px)) !important;
+  border-radius: 16px !important;
+  background: rgba(20, 24, 34, 0.96) !important;
+  border: 1px solid rgba(160, 182, 220, 0.24) !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.46), 0 0 0 1px rgba(248, 193, 18, 0.1) !important;
+  backdrop-filter: blur(18px) !important;
+  color: #f2f4fa !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  transform: translateY(10px) scale(0.97) !important;
+  transform-origin: bottom right !important;
+  pointer-events: none !important;
+  transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 180ms ease !important;
+}
+
+.jbox-sp-intro-popover.is-open {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: translateY(0) scale(1) !important;
+  pointer-events: auto !important;
+}
+
+.jbox-sp-intro-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  padding: 13px 14px 11px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.jbox-sp-intro-brand {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  min-width: 0 !important;
+}
+
+.jbox-sp-intro-icon {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 9px !important;
+  border: 1px solid rgba(250, 211, 86, 0.42) !important;
+  flex-shrink: 0 !important;
+}
+
+.jbox-sp-intro-title {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  color: inherit !important;
+}
+
+.jbox-sp-intro-sub {
+  font-size: 11.5px !important;
+  color: #9ba9c4 !important;
+  margin-top: 2px !important;
+}
+
+.jbox-sp-intro-close {
+  appearance: none !important;
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 8px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: #e2e8f0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease !important;
+}
+
+.jbox-sp-intro-close:hover {
+  transform: translateY(-1.5px) !important;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25) !important;
+}
+
+.jbox-sp-intro-close svg {
+  width: 14px !important;
+  height: 14px !important;
+}
+
+.jbox-sp-intro-body {
+  padding: 12px 14px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 11px !important;
+}
+
+.jbox-sp-intro-list {
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+
+.jbox-sp-intro-list li {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  padding: 8px 10px !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.045) !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+}
+
+.jbox-sp-intro-list strong {
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: #fad356 !important;
+}
+
+.jbox-sp-intro-list span {
+  font-size: 11.5px !important;
+  line-height: 1.45 !important;
+  color: #c2cde0 !important;
+}
+
+.jbox-sp-intro-joke {
+  padding: 9px 11px !important;
+  border-radius: 10px !important;
+  background: linear-gradient(135deg, rgba(248, 193, 18, 0.13), rgba(122, 153, 207, 0.13)) !important;
+  border: 1px solid rgba(250, 211, 86, 0.3) !important;
+}
+
+.jbox-sp-intro-joke-title {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: #fde073 !important;
+  margin-bottom: 3px !important;
+}
+
+.jbox-sp-intro-joke p {
+  margin: 0 !important;
+  font-size: 11.5px !important;
+  line-height: 1.5 !important;
+  color: #dbe5f7 !important;
+}
+
+.jbox-sp-intro-foot {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  padding: 10px 14px 12px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: rgba(10, 12, 18, 0.36) !important;
+}
+
+.jbox-sp-intro-meta {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+}
+
+.jbox-sp-intro-link {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: #a0b6dc !important;
+  text-decoration: none !important;
+}
+
+.jbox-sp-intro-link:hover {
+  text-decoration: underline !important;
+}
+
+.jbox-sp-intro-link svg {
+  width: 12px !important;
+  height: 12px !important;
+}
+
+.jbox-sp-intro-copy {
+  font-size: 10.5px !important;
+  color: #7f8ea9 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+.jbox-sp-intro-start {
+  height: 32px !important;
+  padding: 0 13px !important;
+  font-size: 12.5px !important;
+  border-radius: 10px !important;
+  flex-shrink: 0 !important;
+}
+
+/* --- Inline Archive Row Badge (Calm Palette, True Smooth Buoyant Float — NO Snap) --- */
+/* Opacity-only fade-in so animation fill-mode never locks transform or blocks hover transition */
+@keyframes jbox-sp-badge-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.jbox-sp-inline-zip-btn {
+  appearance: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  margin-left: 8px !important;
+  padding: 2px 10px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(217, 154, 0, 0.36) !important;
+  background: rgba(255, 248, 224, 0.96) !important;
+  color: #784c00 !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.5 !important;
+  cursor: pointer !important;
+  vertical-align: middle !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08) !important;
+  animation: jbox-sp-badge-in 180ms ease !important;
+  transform: translate3d(0, 0, 0) !important;
+  will-change: transform !important;
+  transition: transform 320ms cubic-bezier(0.25, 0.8, 0.25, 1),
+    box-shadow 320ms cubic-bezier(0.25, 0.8, 0.25, 1) !important;
+}
+
+.jbox-sp-inline-zip-btn.is-wasm {
+  border-color: rgba(91, 128, 192, 0.38) !important;
+  background: rgba(238, 244, 254, 0.96) !important;
+  color: #2f518f !important;
+}
+
+.jbox-sp-inline-dot {
+  width: 6px !important;
+  height: 6px !important;
+  border-radius: 999px !important;
+  background: #f5b301 !important;
+  display: inline-block !important;
+  flex-shrink: 0 !important;
+}
+
+.jbox-sp-inline-zip-btn.is-wasm .jbox-sp-inline-dot {
+  background: #5b80c0 !important;
+}
+
+/* Smooth visible float-up on hover, gentle settle down on leave */
+.jbox-sp-inline-zip-btn:hover {
+  transform: translate3d(0, -2.5px, 0) !important;
+  box-shadow: 0 7px 16px rgba(217, 154, 0, 0.22) !important;
+}
+
+.jbox-sp-inline-zip-btn.is-wasm:hover {
+  box-shadow: 0 7px 16px rgba(91, 128, 192, 0.24) !important;
+}
+
+.jbox-sp-inline-zip-btn:active {
+  transform: translate3d(0, 0, 0) scale(0.975) !important;
+  transition-duration: 110ms !important;
+}
+
+/* --- Theme & Light Mode Overrides for Dock / Popover / Overlay --- */
+.jbox-sp-overlay-root[data-theme="kotomisu"],
+.jbox-sp-overlay-root[data-theme="kotomisu"] .jbox-sp-overlay-iframe {
+  background: #0b0e17 !important;
+}
+
+.jbox-sp-overlay-root[data-mode="light"],
+.jbox-sp-overlay-root[data-mode="light"] .jbox-sp-overlay-iframe {
+  background: #f4f6fa !important;
+}
+
+.jbox-sp-overlay-root[data-theme="kotomisu"][data-mode="light"],
+.jbox-sp-overlay-root[data-theme="kotomisu"][data-mode="light"] .jbox-sp-overlay-iframe {
+  background: #f3f7fd !important;
+}
+
+.jbox-sp-dock[data-mode="light"] {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+
+.jbox-sp-dock[data-mode="light"] .jbox-sp-btn:not(.jbox-sp-btn-enter) {
+  background: rgba(15, 23, 42, 0.05) !important;
+  border-color: rgba(15, 23, 42, 0.11) !important;
+  color: #1e293b !important;
+}
+
+.jbox-sp-dock[data-mode="light"] .jbox-sp-btn:not(.jbox-sp-btn-enter):hover {
+  box-shadow: 0 5px 14px rgba(15, 23, 42, 0.12) !important;
+}
+
+.jbox-sp-intro-popover[data-mode="light"] {
+  background: rgba(255, 255, 255, 0.97) !important;
+  border-color: rgba(91, 128, 192, 0.24) !important;
+  box-shadow: 0 18px 46px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(248, 193, 18, 0.2) !important;
+  color: #1a2438 !important;
+}
+
+.jbox-sp-intro-popover[data-mode="light"] .jbox-sp-intro-head,
+.jbox-sp-intro-popover[data-mode="light"] .jbox-sp-intro-foot {
+  border-color: rgba(15, 23, 42, 0.08) !important;
+}
+
+.jbox-sp-intro-popover[data-mode="light"] .jbox-sp-intro-foot {
+  background: rgba(244, 247, 252, 0.85) !important;
+}
+
+.jbox-sp-intro-popover[data-mode="light"] .jbox-sp-intro-sub {
+  color: #64748b !important;
+}
+
+.jbox-sp-intro-popover[data-mode="light"] .jbox-sp-intro-close {
+  background: rgba(15, 23, 42, 0.05) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  color: #334155 !important;
+}
+
+.jbox-sp-intro-popover[data-mode="light"] .jbox-sp-intro-list li {
+  background: #f5f8fd !important;
+  border-color: rgba(91, 128, 192, 0.14) !important;
+}
+
+.jbox-sp-intro-popover[data-mode="light"] .jbox-sp-intro-list strong {
+  color: #9a6500 !important;
+}
+
+.jbox-sp-intro-popover[data-mode="light"] .jbox-sp-intro-list span {
+  color: #475569 !important;
+}
+
+.jbox-sp-intro-popover[data-mode="light"] .jbox-sp-intro-joke {
+  background: linear-gradient(135deg, rgba(250, 211, 86, 0.22), rgba(122, 153, 207, 0.14)) !important;
+  border-color: rgba(217, 154, 0, 0.3) !important;
+}
+
+.jbox-sp-intro-popover[data-mode="light"] .jbox-sp-intro-joke-title {
+  color: #926000 !important;
+}
+
+.jbox-sp-intro-popover[data-mode="light"] .jbox-sp-intro-joke p {
+  color: #334155 !important;
+}
+
+.jbox-sp-intro-popover[data-mode="light"] .jbox-sp-intro-link {
+  color: #3a5d9e !important;
+}
+
+.jbox-sp-intro-popover[data-mode="light"] .jbox-sp-intro-copy {
+  color: #64748b !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jbox-sp-group,
+  .jbox-sp-btn,
+  .jbox-sp-toggle-arrow,
+  .jbox-sp-inline-zip-btn,
+  .jbox-sp-intro-popover {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "manifest_version": 3,
+  "name": "Jbox Stream Previewer",
+  "version": "0.3.0",
+  "description": "交大云盘 (pan.sjtu.edu.cn) 目录图片流式连续预览、多格式压缩包在线预览与本地流式解包替换 (≤5 GiB)",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "cookies",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://pan.sjtu.edu.cn/*",
+    "https://*.sjtu.edu.cn/*",
+    "https://*.myqcloud.com/*"
+  ],
+  "background": {
+    "service_worker": "src/background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "src/popup.html",
+    "default_title": "Jbox Stream Previewer",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://pan.sjtu.edu.cn/*"
+      ],
+      "js": [
+        "src/content.js"
+      ],
+      "css": [
+        "src/content.css"
+      ],
+      "run_at": "document_end"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "src/viewer.html",
+        "src/*",
+        "vendor/*",
+        "icons/*",
+        "assets/*"
+      ],
+      "matches": [
+        "https://pan.sjtu.edu.cn/*"
+      ]
+    }
+  ]
+}

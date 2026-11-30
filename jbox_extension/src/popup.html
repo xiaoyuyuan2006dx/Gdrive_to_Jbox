@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jbox Stream Previewer</title>
+    <script src="./theme_boot.js"></script>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg-canvas: #0b0c10;
+        --bg-elevated-1: #13151b;
+        --bg-elevated-2: #1b1e26;
+        --border-subtle: rgba(255, 255, 255, 0.08);
+        --border-default: rgba(255, 255, 255, 0.14);
+        --text-primary: #f3f4f6;
+        --text-secondary: #a1a8b8;
+        --text-muted: #767e90;
+        --sjtu-crimson: #c8102e;
+        --accent-primary: #3b82f6;
+        --accent-primary-hover: #2563eb;
+        --sem-ok: #10b981;
+        --sem-err: #ef4444;
+        --topbar-hairline: linear-gradient(90deg, var(--sjtu-crimson) 0%, var(--accent-primary) 65%);
+        --btn-primary-bg: var(--accent-primary);
+        --btn-primary-hover: var(--accent-primary-hover);
+        --btn-primary-text: #ffffff;
+        --progress-gradient: linear-gradient(90deg, var(--accent-primary), var(--sem-ok));
+        --path-text: #93c5fd;
+        --cp-x-color: #93c5fd;
+      }
+
+      /* Skin 1 Light */
+      :root[data-mode="light"] {
+        color-scheme: light;
+        --bg-canvas: #f4f6fa;
+        --bg-elevated-1: #ffffff;
+        --bg-elevated-2: #edf1f7;
+        --border-subtle: rgba(15, 23, 42, 0.08);
+        --border-default: rgba(15, 23, 42, 0.15);
+        --text-primary: #0f172a;
+        --text-secondary: #475569;
+        --text-muted: #64748b;
+        --accent-primary: #2563eb;
+        --accent-primary-hover: #1d4ed8;
+        --path-text: #1d4ed8;
+        --cp-x-color: #2563eb;
+      }
+
+      /* Skin 2 Dark: Kotone × Misuzu */
+      :root[data-theme="kotomisu"] {
+        --bg-canvas: #0b0e17;
+        --bg-elevated-1: rgba(18, 23, 38, 0.84);
+        --bg-elevated-2: rgba(25, 32, 51, 0.9);
+        --border-subtle: rgba(160, 182, 220, 0.14);
+        --border-default: rgba(160, 182, 220, 0.24);
+        --text-primary: #f2f4fa;
+        --text-secondary: #b3bfd6;
+        --text-muted: #8896b3;
+        --accent-primary: #7a99cf;
+        --accent-primary-hover: #8da9db;
+        --topbar-hairline: linear-gradient(90deg, #f8c112 0%, #fad356 32%, #a0b6dc 72%, #7a99cf 100%);
+        --btn-primary-bg: linear-gradient(135deg, #f8c112 0%, #fad356 100%);
+        --btn-primary-hover: linear-gradient(135deg, #fad356 0%, #fde073 100%);
+        --btn-primary-text: #151824;
+        --progress-gradient: linear-gradient(90deg, #f8c112 0%, #a0b6dc 65%, #7a99cf 100%);
+        --path-text: #b3c8eb;
+        --cp-x-color: #fad356;
+      }
+
+      /* Skin 2 Light: Kotone × Misuzu Summer Lemonade Sky */
+      :root[data-theme="kotomisu"][data-mode="light"] {
+        color-scheme: light;
+        --bg-canvas: #f3f7fd;
+        --bg-elevated-1: rgba(255, 255, 255, 0.84);
+        --bg-elevated-2: rgba(234, 241, 251, 0.92);
+        --border-subtle: rgba(91, 128, 192, 0.18);
+        --border-default: rgba(91, 128, 192, 0.3);
+        --text-primary: #1a2438;
+        --text-secondary: #485978;
+        --text-muted: #697b9c;
+        --accent-primary: #5b80c0;
+        --accent-primary-hover: #496eb0;
+        --path-text: #3a5d9e;
+        --cp-x-color: #d49600;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        width: 344px;
+        background: var(--bg-canvas);
+        color: var(--text-primary);
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC",
+          "Microsoft YaHei", sans-serif;
+        font-size: 13px;
+        position: relative;
+        overflow: hidden;
+      }
+      body::before {
+        content: "";
+        display: block;
+        position: relative;
+        z-index: 2;
+        height: 2px;
+        width: 100%;
+        background: var(--topbar-hairline);
+      }
+      [data-theme="kotomisu"][data-card-bg="on"] body::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        background-image: url("../assets/kotomisu_bg.jpg");
+        background-size: cover;
+        background-position: center 20%;
+        opacity: 0.16;
+        filter: blur(0.8px);
+        pointer-events: none;
+      }
+      [data-theme="kotomisu"][data-mode="light"][data-card-bg="on"] body::after {
+        opacity: 0.25;
+        filter: blur(0.4px) brightness(1.06);
+      }
+      .wrap {
+        position: relative;
+        z-index: 1;
+        padding: 13px 15px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .header-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .header img {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        border: 1px solid var(--border-default);
+        flex-shrink: 0;
+      }
+      .header-text {
+        min-width: 0;
+      }
+      .title-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .title {
+        font-weight: 600;
+        font-size: 13.5px;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+      }
+      .subtitle {
+        font-size: 11px;
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .version-pill {
+        font-size: 10px;
+        font-weight: 600;
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: var(--bg-elevated-2);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-secondary);
+        flex-shrink: 0;
+      }
+      .header-controls {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-shrink: 0;
+      }
+      button.popup-mini-btn {
+        width: 26px;
+        height: 26px;
+        padding: 0;
+        border-radius: 999px;
+        background: var(--bg-elevated-1);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-secondary);
+        flex-shrink: 0;
+      }
+      button.popup-mini-btn:hover {
+        background: var(--bg-elevated-2);
+        color: var(--text-primary);
+        border-color: var(--border-default);
+      }
+      button.popup-theme-pill {
+        width: auto;
+        height: 26px;
+        padding: 0 9px;
+        border-radius: 999px;
+        font-size: 11px;
+        gap: 4px;
+        flex-shrink: 0;
+        background: var(--bg-elevated-1);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-secondary);
+      }
+      button.popup-theme-pill:hover {
+        background: var(--bg-elevated-2);
+        color: var(--text-primary);
+        border-color: var(--border-default);
+      }
+      [data-theme="kotomisu"] button.popup-theme-pill {
+        background: linear-gradient(135deg, rgba(248, 193, 18, 0.18), rgba(122, 153, 207, 0.22));
+        border-color: rgba(248, 193, 18, 0.45);
+        color: var(--text-primary);
+      }
+      .theme-icon-kotomisu,
+      .mode-icon-sun {
+        display: none;
+      }
+      [data-theme="kotomisu"] .theme-icon-obsidian {
+        display: none;
+      }
+      [data-theme="kotomisu"] .theme-icon-kotomisu {
+        display: inline-block;
+      }
+      [data-mode="light"] .mode-icon-moon {
+        display: none;
+      }
+      [data-mode="light"] .mode-icon-sun {
+        display: inline-block;
+      }
+      .card {
+        background: var(--bg-elevated-1);
+        backdrop-filter: blur(10px);
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        padding: 11px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .status-line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-weight: 500;
+      }
+      .status-left {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #64748b;
+      }
+      .dot.ok {
+        background: var(--sem-ok);
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+      }
+      .dot.err {
+        background: var(--sem-err);
+        box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.22);
+      }
+      .quota-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .quota {
+        font-size: 11.5px;
+        color: var(--text-secondary);
+        font-variant-numeric: tabular-nums;
+      }
+      .quota-bar-track {
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(128, 128, 128, 0.2);
+        overflow: hidden;
+      }
+      .quota-bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: var(--progress-gradient);
+        transition: width 240ms ease;
+      }
+      .path-hint {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 8px;
+        border-radius: 7px;
+        background: var(--bg-elevated-2);
+        border: 1px solid var(--border-subtle);
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 11px;
+        color: var(--path-text);
+        overflow: hidden;
+      }
+      .path-hint span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .action-row-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      button,
+      a.btn-link {
+        width: 100%;
+        height: 36px;
+        padding: 0 12px;
+        border-radius: 9px;
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-elevated-1);
+        backdrop-filter: blur(8px);
+        color: var(--text-primary);
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        transition: background 140ms ease, border-color 140ms ease;
+      }
+      button svg,
+      a.btn-link svg {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+      }
+      button:hover,
+      a.btn-link:hover {
+        background: var(--bg-elevated-2);
+        border-color: var(--border-default);
+      }
+      button.primary {
+        height: 38px;
+        background: var(--btn-primary-bg);
+        border-color: transparent;
+        color: var(--btn-primary-text);
+        font-weight: 600;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      }
+      button.primary:hover {
+        background: var(--btn-primary-hover);
+      }
+      .link-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      a.btn-link {
+        height: 30px;
+        background: transparent;
+        border-color: transparent;
+        color: var(--text-secondary);
+        font-size: 11.5px;
+      }
+      a.btn-link:hover {
+        background: var(--bg-elevated-1);
+        color: var(--text-primary);
+      }
+      .footer {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        padding-top: 8px;
+        border-top: 1px solid var(--border-subtle);
+        font-size: 10.5px;
+        color: var(--text-muted);
+        text-align: center;
+      }
+      .copyright-sig {
+        font-size: 10.5px;
+        letter-spacing: 0.015em;
+        color: var(--text-muted);
+        opacity: 0.92;
+      }
+      .copyright-x {
+        color: var(--cp-x-color);
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="header">
+        <div class="header-left">
+          <img src="../icons/icon48.png" alt="" />
+          <div class="header-text">
+            <div class="title-row">
+              <span class="title">Jbox Previewer</span>
+              <span id="version-tag" class="version-pill">v0.3.0</span>
+            </div>
+            <div class="subtitle">云盘画廊 &amp; 压缩包工作台</div>
+          </div>
+        </div>
+        <div class="header-controls">
+          <button
+            id="btn-popup-mode"
+            type="button"
+            class="popup-mini-btn"
+            title="切换暗色 / 亮色模式"
+            aria-label="切换暗色或亮色模式"
+          >
+            <svg class="mode-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <svg class="mode-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+          </button>
+          <button
+            id="btn-popup-theme"
+            type="button"
+            class="popup-theme-pill"
+            title="切换皮肤（默认 / 琴音×美玲）"
+            aria-label="切换皮肤主题"
+          >
+            <svg class="theme-icon-obsidian" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" fill-opacity="0.22"></path>
+            </svg>
+            <svg class="theme-icon-kotomisu" viewBox="0 0 24 24" fill="none">
+              <path d="M20.5 14.2A8.2 8.2 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z" stroke="#7a99cf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+              <path d="M17.5 3.5l.85 2.15 2.15.85-2.15.85-.85 2.15-.85-2.15-2.15-.85 2.15-.85.85-2.15Z" fill="#f8c112"></path>
+            </svg>
+            <span id="popup-theme-label">默认</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="status-line">
+          <span class="status-left">
+            <span id="status-dot" class="dot"></span>
+            <span id="status-text">检查登录态...</span>
+          </span>
+        </div>
+        <div id="quota-wrap" class="quota-wrap" hidden>
+          <div id="quota-text" class="quota"></div>
+          <div id="quota-bar-track" class="quota-bar-track" hidden>
+            <div id="quota-bar-fill" class="quota-bar-fill" style="width: 0%"></div>
+          </div>
+        </div>
+        <div id="path-hint" class="path-hint" hidden>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span id="path-hint-text"></span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="btn-open-gallery" class="primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+          <span>打开目录画廊 / 工作台</span>
+        </button>
+
+        <div class="action-row-2">
+          <button id="btn-open-settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span>设置与皮肤</span>
+          </button>
+
+          <button id="btn-open-help">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span>使用说明</span>
+          </button>
+        </div>
+
+        <div class="link-row">
+          <a href="https://pan.sjtu.edu.cn" target="_blank" rel="noopener" class="btn-link">
+            <span>前往交大云盘 ↗</span>
+          </a>
+          <a href="https://github.com/xiaoyuyuan2006dx/Gdrive_to_Jbox" target="_blank" rel="noopener" class="btn-link">
+            <span>GitHub 仓库 ↗</span>
+          </a>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <div>零外部服务器 · 本地解包替换 ≤ 5 GiB</div>
+        <div class="copyright-sig">
+          © 2026 xiaoyuyuan2006dx <span class="copyright-x" aria-hidden="true">×</span> Antigravity
+        </div>
+      </footer>
+    </div>
+    <script type="module" src="./popup.js"></script>
+  </body>
+</html>

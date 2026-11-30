@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jbox Stream Previewer · 交大云盘画廊、文档阅读 &amp; 压缩包工作台</title>
+    <script src="./theme_boot.js"></script>
+    <link rel="stylesheet" href="../vendor/photoswipe/photoswipe.css" />
+    <link rel="stylesheet" href="./viewer.css" />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <img src="../icons/icon48.png" alt="" class="brand-icon" />
+          <div class="brand-text">
+            <span class="brand-title">Jbox Previewer</span>
+            <span id="mode-badge" class="mode-badge">云盘目录</span>
+          </div>
+        </div>
+
+        <div class="topbar-center">
+          <div class="search-box">
+            <svg class="icon-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              id="search-input"
+              type="search"
+              placeholder="筛选文件名..."
+              autocomplete="off"
+            />
+            <kbd class="search-kbd" title="按 / 快速聚焦搜索">/</kbd>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="btn-play-all-zip-images" class="btn btn-archive" hidden>
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+              <polyline points="2 17 12 22 22 17"></polyline>
+              <polyline points="2 12 12 17 22 12"></polyline>
+            </svg>
+            <span>全包</span>
+            <span id="zip-all-img-count" class="btn-badge">0</span>
+          </button>
+
+          <button id="btn-relay-unpack" class="btn btn-outline-accent" title="本地流式解包替换（≤ 5 GiB）" hidden>
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+            <span>解包替换</span>
+          </button>
+
+          <span class="toolbar-sep" aria-hidden="true"></span>
+
+          <button id="btn-refresh" class="btn btn-icon" title="强制刷新目录（忽略缓存）">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+          </button>
+
+          <button id="btn-mode-toggle" type="button" class="btn btn-icon" title="切换暗色 / 亮色模式" aria-label="切换暗色或亮色模式">
+            <svg class="icon-svg mode-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <svg class="icon-svg mode-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+          </button>
+
+          <button id="btn-theme-toggle" type="button" class="btn btn-icon btn-theme-toggle" title="切换皮肤（默认 / 琴音×美玲）" aria-label="切换皮肤主题">
+            <svg class="icon-svg theme-icon-obsidian" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" fill-opacity="0.22"></path>
+            </svg>
+            <svg class="icon-svg theme-icon-kotomisu" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M20.5 14.2A8.2 8.2 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z" stroke="#7a99cf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+              <path class="star-sparkle" d="M17.5 3.5l.85 2.15 2.15.85-2.15.85-.85 2.15-.85-2.15-2.15-.85 2.15-.85.85-2.15Z" fill="#f8c112"></path>
+            </svg>
+          </button>
+
+          <button id="btn-help" class="btn btn-icon" title="使用说明" aria-label="使用说明">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+          </button>
+
+          <button id="btn-settings" class="btn btn-icon" title="设置与皮肤" aria-label="设置与皮肤">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+
+          <a
+            id="link-topbar-github"
+            class="btn btn-icon"
+            href="https://github.com/xiaoyuyuan2006dx/Gdrive_to_Jbox"
+            target="_blank"
+            rel="noopener"
+            title="前往 GitHub 仓库查看文档与源码"
+            aria-label="前往 GitHub 仓库"
+          >
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"></path>
+            </svg>
+          </a>
+        </div>
+      </header>
+
+      <!-- Sub-bar: Return to Jbox + Breadcrumbs + Stats -->
+      <section class="subbar">
+        <div class="subbar-left">
+          <button id="btn-return-jbox" type="button" class="btn btn-primary btn-return-jbox" title="退出增强预览，直接返回原交大云盘页面 (Esc)">
+            <svg class="icon-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            <span>返回云盘</span>
+          </button>
+          <span class="subbar-sep" aria-hidden="true"></span>
+          <button id="btn-back-jbox" class="btn btn-small btn-ghost" hidden>
+            <svg class="icon-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            <span>返回目录</span>
+          </button>
+          <nav id="breadcrumbs" class="breadcrumbs" aria-label="路径导航"></nav>
+        </div>
+        <div class="subbar-right">
+          <div id="stats-pill" class="stats-pill">正在连接交大云盘...</div>
+        </div>
+      </section>
+
+      <!-- Local Unpack & Replace Progress Banner -->
+      <div id="relay-banner" class="relay-banner" hidden>
+        <div class="relay-banner-row">
+          <span id="relay-banner-text">正在准备本地流式解包替换...</span>
+          <div class="relay-banner-actions">
+            <button id="btn-unpack-open-dest" class="btn btn-small btn-primary" hidden>
+              打开解包目录
+            </button>
+            <button id="btn-unpack-cancel" class="btn btn-small btn-danger-soft" hidden>
+              停止任务
+            </button>
+            <button id="btn-relay-dismiss" class="btn btn-small btn-ghost">隐藏</button>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div id="relay-progress-bar" class="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Main Content -->
+      <main id="main-content" class="main-content">
+        <div id="state-loading" class="state-box">
+          <div class="spinner"></div>
+          <p id="loading-text">正在加载目录列表...</p>
+        </div>
+
+        <div id="state-error" class="state-box error-box" hidden>
+          <div class="state-icon-ring">
+            <svg class="icon-svg lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+          </div>
+          <h3 id="error-title">加载失败</h3>
+          <p id="error-detail"></p>
+          <div class="state-actions">
+            <button id="btn-error-retry" class="btn btn-primary">重试</button>
+            <a href="https://pan.sjtu.edu.cn" target="_blank" rel="noopener" class="btn btn-ghost">
+              前往 pan.sjtu.edu.cn 登录
+            </a>
+          </div>
+        </div>
+
+        <div id="content-view" class="content-view" hidden>
+          <!-- Folders section -->
+          <section id="sec-dirs" class="section-block" hidden>
+            <h2 class="section-title">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <span>文件夹</span>
+              <span id="count-dirs" class="section-count">0</span>
+            </h2>
+            <div id="list-dirs" class="chip-grid"></div>
+          </section>
+
+          <!-- Archive files section -->
+          <section id="sec-zips" class="section-block" hidden>
+            <h2 class="section-title">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                <line x1="12" y1="22.08" x2="12" y2="12"></line>
+              </svg>
+              <span>压缩包 · 在线预览</span>
+              <span id="count-zips" class="section-count">0</span>
+            </h2>
+            <div id="list-zips" class="zip-grid"></div>
+          </section>
+
+          <!-- Images gallery grid -->
+          <section id="sec-images" class="section-block" hidden>
+            <h2 class="section-title">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+              <span>图片画廊</span>
+              <span id="count-images" class="section-count">0</span>
+              <span class="section-hint">点击任意图片进入全屏灯箱，支持 ←/→ 切图、滚轮缩放、R 旋转</span>
+            </h2>
+            <div id="grid-images" class="image-grid"></div>
+          </section>
+
+          <!-- Other files list -->
+          <section id="sec-files" class="section-block" hidden>
+            <h2 class="section-title">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+              <span>文档与文件</span>
+              <span id="count-files" class="section-count">0</span>
+              <span class="section-hint">代码与 Markdown 支持 VS Code 风格在线阅读，Office / PDF / 影音可一键跳转原云盘</span>
+            </h2>
+            <div id="list-files" class="file-table"></div>
+          </section>
+
+          <div id="state-empty" class="state-box" hidden>
+            <div class="state-icon-ring">
+              <svg class="icon-svg lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline>
+                <path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path>
+              </svg>
+            </div>
+            <p>当前目录下没有匹配的文件</p>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Concise Help Modal ("使用说明") -->
+    <div id="help-modal" class="modal-backdrop" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="help-title">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <h3 id="help-title">使用说明</h3>
+          </div>
+          <button id="btn-help-close" class="btn btn-small btn-icon" aria-label="关闭使用说明">
+            <svg class="icon-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <ul class="help-compact-list">
+            <li class="help-compact-item">
+              <span class="help-compact-dot"></span>
+              <div>
+                <strong>画廊灯箱与文档代码阅读</strong>
+                <span>图片支持滚轮 / <code>+</code> <code>-</code> 自由缩放与 <code>R</code> 旋转；<code>.md / .py / .c / .json / .ipynb</code> 等支持 VS Code 风格在线阅读，Office / PDF / 影音可一键跳转原云盘预览或编辑。</span>
+              </div>
+            </li>
+            <li class="help-compact-item">
+              <span class="help-compact-dot"></span>
+              <div>
+                <strong>多格式压缩包在线预览</strong>
+                <span><code>.zip / .cbz / .tar</code> 免下载 Range 秒开（支持 10+ GiB）；<code>.7z / .rar / .tar.gz / .tar.xz</code> 等通过本地 WASM 在线解压（≤ 600 MiB）。</span>
+              </div>
+            </li>
+            <li class="help-compact-item">
+              <span class="help-compact-dot"></span>
+              <div>
+                <strong>本地流式解包替换（≤ 5 GiB）</strong>
+                <span>打开压缩包后点顶栏「解包替换」，全量校验文件数与字节一致后才把原包移入回收站（可恢复），失败绝不删原包。</span>
+              </div>
+            </li>
+            <li class="help-compact-item">
+              <span class="help-compact-dot"></span>
+              <div>
+                <strong>本地缓存与外观切换</strong>
+                <span>自动缓存目录（5 分钟）与已看图片（上限 250 MiB）省流秒开；顶栏图标可一键切换暗/亮模式与双皮肤。</span>
+              </div>
+            </li>
+          </ul>
+
+          <div class="help-kbd-bar">
+            <span class="help-kbd-group"><kbd>←</kbd><kbd>→</kbd> 切图</span>
+            <span class="help-kbd-group"><kbd>R</kbd> 旋转</span>
+            <span class="help-kbd-group"><kbd>滚轮</kbd> 缩放</span>
+            <span class="help-kbd-group"><kbd>/</kbd> 搜索</span>
+            <span class="help-kbd-group"><kbd>Esc</kbd> 关闭</span>
+          </div>
+
+          <div class="github-link-bar">
+            <span>想了解完整功能、更新日志或提交反馈？</span>
+            <a
+              id="link-github-repo"
+              href="https://github.com/xiaoyuyuan2006dx/Gdrive_to_Jbox"
+              target="_blank"
+              rel="noopener"
+            >
+              <span>GitHub 仓库详情</span>
+              <svg class="icon-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <line x1="10" y1="14" x2="21" y2="3"></line>
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <div class="modal-footer-meta-stack">
+            <span class="modal-footer-meta">Jbox Stream Previewer v0.3.0</span>
+            <span class="copyright-sig">© 2026 xiaoyuyuan2006dx <span class="copyright-x" aria-hidden="true">×</span> Antigravity</span>
+          </div>
+          <div class="modal-footer-right">
+            <button id="btn-help-open-settings" class="btn btn-ghost">设置</button>
+            <button id="btn-help-ok" class="btn btn-primary">知道了</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compact Settings Modal (Appearance, Local Unpack & Cache) -->
+    <div id="settings-modal" class="modal-backdrop" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <h3 id="settings-title">设置与皮肤</h3>
+          </div>
+          <button id="btn-settings-close" class="btn btn-small btn-icon" aria-label="关闭设置">
+            <svg class="icon-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="form-field">
+            <span>皮肤主题</span>
+            <div class="theme-picker-grid" role="radiogroup" aria-label="界面皮肤主题">
+              <button
+                type="button"
+                class="theme-card"
+                data-theme-choice="obsidian"
+                role="radio"
+                aria-checked="true"
+              >
+                <div class="theme-preview theme-preview-obsidian" aria-hidden="true">
+                  <div class="tp-hairline"></div>
+                  <div class="tp-bar">
+                    <span class="tp-dot"></span>
+                    <span class="tp-pill"></span>
+                  </div>
+                  <div class="tp-grid">
+                    <span class="tp-tile"></span>
+                    <span class="tp-tile"></span>
+                    <span class="tp-cta"></span>
+                  </div>
+                </div>
+                <div class="theme-card-meta">
+                  <div class="theme-card-head">
+                    <strong>默认</strong>
+                    <span class="theme-active-tag">使用中</span>
+                  </div>
+                  <span class="theme-card-desc">暗色 / 亮色经典配色</span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                class="theme-card"
+                data-theme-choice="kotomisu"
+                role="radio"
+                aria-checked="false"
+              >
+                <div class="theme-preview theme-preview-kotomisu" aria-hidden="true">
+                  <div class="tp-hairline"></div>
+                  <div class="tp-bar">
+                    <span class="tp-dot"></span>
+                    <span class="tp-dot is-b"></span>
+                    <span class="tp-pill"></span>
+                  </div>
+                  <div class="tp-grid">
+                    <span class="tp-tile"></span>
+                    <span class="tp-tile"></span>
+                    <span class="tp-cta"></span>
+                  </div>
+                </div>
+                <div class="theme-card-meta">
+                  <div class="theme-card-head">
+                    <strong>琴音 × 美玲</strong>
+                    <span class="theme-active-tag">使用中</span>
+                  </div>
+                  <span class="theme-card-desc">ことね蜜金 × 美鈴暮蓝</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <span>明暗模式</span>
+            <div class="mode-segmented" role="radiogroup" aria-label="明暗模式">
+              <button type="button" class="mode-seg-btn" data-mode-choice="dark" role="radio" aria-checked="true">
+                暗色模式
+              </button>
+              <button type="button" class="mode-seg-btn" data-mode-choice="light" role="radio" aria-checked="false">
+                亮色模式
+              </button>
+            </div>
+          </div>
+
+          <label class="form-check">
+            <input id="cfg-card-bg" type="checkbox" checked />
+            <span>琴音 × 美玲皮肤启用浅浅卡面磨砂背景</span>
+          </label>
+
+          <hr class="modal-divider" />
+
+          <label class="form-field">
+            <span>解包替换冲突策略（≤ 5 GiB）</span>
+            <select id="cfg-conflict">
+              <option value="overwrite">覆盖（自动跳过同名同大小，支持断点续跑）</option>
+              <option value="rename">自动重命名保留多份</option>
+              <option value="ask">遇到同名时报错停止</option>
+            </select>
+          </label>
+
+          <label class="form-check">
+            <input id="cfg-delete-source" type="checkbox" checked />
+            <span>全量校验通过后，将原压缩包移入回收站（可恢复）</span>
+          </label>
+
+          <hr class="modal-divider" />
+
+          <div class="cache-well">
+            <span id="cache-stats-text" class="cache-well-text">正在统计本地缓存...</span>
+            <button id="btn-clear-cache" type="button" class="btn btn-small btn-ghost">
+              清空缓存
+            </button>
+          </div>
+
+          <div id="cfg-status" class="cfg-status" hidden></div>
+        </div>
+        <div class="modal-footer">
+          <div class="modal-footer-meta-stack">
+            <a
+              href="https://github.com/xiaoyuyuan2006dx/Gdrive_to_Jbox"
+              target="_blank"
+              rel="noopener"
+              class="modal-footer-meta"
+              style="color: inherit; text-decoration: none"
+            >
+              GitHub 仓库与详细文档 ↗
+            </a>
+            <span class="copyright-sig">© 2026 xiaoyuyuan2006dx <span class="copyright-x" aria-hidden="true">×</span> Antigravity</span>
+          </div>
+          <div class="modal-footer-right">
+            <button id="btn-cfg-cancel" class="btn btn-ghost">取消</button>
+            <button id="btn-cfg-save" class="btn btn-primary">保存</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VS Code–Style Document & Code Reader Modal -->
+    <div id="doc-modal" class="modal-backdrop doc-modal-backdrop" hidden>
+      <div class="doc-window" role="dialog" aria-modal="true" aria-labelledby="doc-tab-name">
+        <div class="doc-titlebar">
+          <div class="doc-tabs">
+            <div class="doc-tab is-active">
+              <span id="doc-lang-dot" class="doc-lang-dot" aria-hidden="true"></span>
+              <span id="doc-tab-name" class="doc-tab-name">document.md</span>
+            </div>
+          </div>
+          <div class="doc-actions">
+            <button id="btn-doc-md-toggle" type="button" class="doc-tool-btn is-accent" hidden>
+              查看源码
+            </button>
+            <button id="btn-doc-wrap" type="button" class="doc-tool-btn" title="切换自动换行" aria-pressed="false">
+              换行
+            </button>
+            <button id="btn-doc-font-dec" type="button" class="doc-tool-btn doc-tool-icon" title="缩小字号">
+              A-
+            </button>
+            <button id="btn-doc-font-inc" type="button" class="doc-tool-btn doc-tool-icon" title="放大字号">
+              A+
+            </button>
+            <button id="btn-doc-copy" type="button" class="doc-tool-btn" title="复制全文">
+              复制
+            </button>
+            <button id="btn-doc-download" type="button" class="doc-tool-btn" title="下载文件">
+              下载
+            </button>
+            <a
+              id="btn-doc-open-native"
+              class="doc-tool-btn"
+              href="https://pan.sjtu.edu.cn"
+              target="_blank"
+              rel="noopener"
+              title="在原交大云盘页面打开"
+              hidden
+            >
+              原云盘 ↗
+            </a>
+            <button id="btn-doc-close" type="button" class="doc-tool-btn doc-tool-close" title="退出阅读器 (Esc)" aria-label="关闭文档阅读器">
+              <svg class="icon-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+              <span>退出</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="doc-breadcrumb-bar">
+          <span id="doc-breadcrumb" class="doc-breadcrumb-text">/</span>
+        </div>
+
+        <div class="doc-viewport">
+          <div id="doc-loading" class="doc-state-box">
+            <div class="spinner"></div>
+            <p id="doc-loading-text">正在读取文件...</p>
+          </div>
+
+          <div id="doc-error" class="doc-state-box" hidden>
+            <p id="doc-error-text" class="doc-error-text">读取失败</p>
+          </div>
+
+          <div id="doc-code-shell" class="doc-code-shell" hidden>
+            <pre id="doc-gutter" class="doc-gutter" aria-hidden="true"></pre>
+            <pre class="doc-code-pre"><code id="doc-code-content" class="doc-code-content"></code></pre>
+          </div>
+
+          <div id="doc-md-shell" class="doc-md-shell" hidden>
+            <article id="doc-md-body" class="doc-md-body"></article>
+          </div>
+        </div>
+
+        <div class="doc-statusbar">
+          <div class="doc-status-left">
+            <span id="doc-status-source" class="doc-status-pill">云盘直读</span>
+            <span id="doc-status-truncated" class="doc-status-warn" hidden></span>
+          </div>
+          <div class="doc-status-right">
+            <span id="doc-status-lines">0 行</span>
+            <span id="doc-status-encoding">UTF-8</span>
+            <span id="doc-status-lang">Plain Text</span>
+            <span id="doc-status-size">0 B</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast" hidden></div>
+
+    <script type="module" src="./viewer.js"></script>
+  </body>
+</html>
