@@ -8,8 +8,12 @@ Enhancements in v3 (on top of v2 parallel scan & prefetch archiving):
    current parts are still uploading, plus single-flight on-demand refresh).
 3. Throttled checkpoint persistence (every 2s during upload + guaranteed flush on
    exit/interrupt) to eliminate lock contention at high concurrency.
-4. Jittered exponential backoff and HTTP 429/503 Retry-After rate-limit handling.
-5. Tuned cross-border defaults (workers=16, chunk_mb=16, pool_maxsize>=32).
+4. Jittered exponential backoff, HTTP 429/503 Retry-After handling, and visible
+   retry/timeout diagnostics via tqdm.write().
+5. Streaming part upload with real-time progress bar updates, rollback on retry,
+   and fast stop_event cancellation across workers.
+6. Cross-border friendly defaults (workers=4, chunk_mb=4, upload_timeout=(20, 60))
+   to avoid TCP congestion and multi-minute write stalls on high-RTT links.
 """
 
 from __future__ import annotations
@@ -41,8 +45,10 @@ from tqdm.auto import tqdm
 
 DEFAULT_BASE_URL = "https://pan.sjtu.edu.cn"
 DEFAULT_WORK_DIR = "/content/.jbox_transfer"
-DEFAULT_WORKERS = 16
-DEFAULT_CHUNK_MB = 16
+DEFAULT_WORKERS = 4
+DEFAULT_CHUNK_MB = 4
+DEFAULT_UPLOAD_TIMEOUT: tuple[int, int] = (20, 60)
+UPLOAD_PROGRESS_STEP_BYTES = 128 * 1024  # 128 KiB
 DEFAULT_CHECKPOINT_INTERVAL = 2.0
 DEFAULT_PACK_WORKERS = 12
 DEFAULT_PREFETCH_MB = 128
@@ -93,6 +99,57 @@ class JboxRateLimitError(JboxTransferError):
     def __init__(self, message: str, retry_after: Optional[float] = None) -> None:
         super().__init__(message)
         self.retry_after = retry_after
+
+
+class JboxUploadAbortedError(JboxTransferError):
+    """Raised when an in-flight part upload is aborted via stop_event."""
+
+
+class _ProgressBytesReader:
+    """File-like bytes wrapper with known Content-Length, streaming progress, and stop support."""
+
+    def __init__(
+        self,
+        data: bytes,
+        progress_cb: Optional[Callable[[int], None]] = None,
+        stop_event: Optional[threading.Event] = None,
+        report_step: int = UPLOAD_PROGRESS_STEP_BYTES,
+    ) -> None:
+        self._view = memoryview(data)
+        self._total = len(data)
+        self._pos = 0
+        self._inflight = 0
+        self._unreported = 0
+        self._progress_cb = progress_cb
+        self._stop_event = stop_event
+        self._report_step = max(1, int(report_step))
+
+    def __len__(self) -> int:
+        return self._total
+
+    def read(self, size: int = -1) -> bytes:
+        if self._inflight:
+            self._unreported += self._inflight
+            self._inflight = 0
+            if self._progress_cb is not None and self._unreported >= self._report_step:
+                self._progress_cb(self._unreported)
+                self._unreported = 0
+
+        if self._stop_event is not None and self._stop_event.is_set():
+            raise JboxUploadAbortedError("上传已中止")
+
+        if self._pos >= self._total:
+            return b""
+
+        if size is None or size < 0:
+            n = self._report_step
+        else:
+            n = max(1, min(int(size), self._report_step))
+        end = min(self._pos + n, self._total)
+        chunk = self._view[self._pos:end].tobytes()
+        self._pos = end
+        self._inflight = len(chunk)
+        return chunk
 
 
 def normalize_remote_path(path: str) -> str:
@@ -544,7 +601,9 @@ class JboxClient:
         upload_ctx: dict[str, Any],
         part_number: int,
         data: bytes,
-        timeout: tuple[int, int] = (30, 180),
+        timeout: tuple[int, int] = DEFAULT_UPLOAD_TIMEOUT,
+        progress_cb: Optional[Callable[[int], None]] = None,
+        stop_event: Optional[threading.Event] = None,
     ) -> str:
         """Upload a single part directly to COS using pre-signed headers and verify its ETag."""
         parts_map = upload_ctx.get("parts") or {}
@@ -560,7 +619,12 @@ class JboxClient:
             f"?uploadId={upload_id}&partNumber={part_number}"
         )
         headers = {str(k): str(v) for k, v in (part_entry.get("headers") or {}).items()}
-        res = self._get_session().put(url, headers=headers, data=data, timeout=timeout)
+        body: Any = (
+            _ProgressBytesReader(data, progress_cb=progress_cb, stop_event=stop_event)
+            if len(data) > 0 and (progress_cb is not None or stop_event is not None)
+            else data
+        )
+        res = self._get_session().put(url, headers=headers, data=body, timeout=timeout)
 
         if res.status_code == 403:
             raise JboxSignatureExpiredError(f"分片 {part_number} 签名过期或被拒 (HTTP 403)")
@@ -678,6 +742,7 @@ class ResumableUploader:
         max_retries: int = 5,
         chunk_bytes: Optional[int] = None,
         checkpoint_interval: float = DEFAULT_CHECKPOINT_INTERVAL,
+        upload_timeout: tuple[int, int] = DEFAULT_UPLOAD_TIMEOUT,
     ) -> None:
         self.client = client
         self.work_dir = work_dir
@@ -689,6 +754,7 @@ class ResumableUploader:
         self.force_upload = force_upload
         self.max_retries = max(1, int(max_retries))
         self.checkpoint_interval = max(0.0, float(checkpoint_interval))
+        self.upload_timeout = upload_timeout
 
     def _checkpoint_path(self, remote_path: str) -> str:
         norm = normalize_remote_path(remote_path)
@@ -1148,17 +1214,53 @@ class ResumableUploader:
                                             prev_ctx=prev_ctx if force_refresh else None,
                                         )
                                         prev_ctx = ctx
+                                        reported_in_attempt = 0
+
+                                        def _on_part_progress(n: int) -> None:
+                                            nonlocal reported_in_attempt
+                                            if n <= 0:
+                                                return
+                                            with state_lock:
+                                                reported_in_attempt += n
+                                                pbar.update(n)
+
+                                        def _rollback_attempt_progress() -> None:
+                                            nonlocal reported_in_attempt
+                                            if reported_in_attempt <= 0:
+                                                return
+                                            with state_lock:
+                                                rollback = min(reported_in_attempt, int(pbar.n))
+                                                if rollback > 0:
+                                                    pbar.update(-rollback)
+                                                reported_in_attempt = 0
+
                                         try:
-                                            self.client.upload_part(ctx, part_num, data)
+                                            self.client.upload_part(
+                                                ctx,
+                                                part_num,
+                                                data,
+                                                timeout=self.upload_timeout,
+                                                progress_cb=_on_part_progress,
+                                                stop_event=stop_event,
+                                            )
                                             with state_lock:
                                                 completed_parts.add(part_num)
-                                                pbar.update(part_len)
+                                                remaining_delta = part_len - reported_in_attempt
+                                                if remaining_delta != 0:
+                                                    pbar.update(remaining_delta)
+                                                reported_in_attempt = 0
                                                 checkpoint_dirty = True
                                             with ctx_lock:
                                                 signed_parts.pop(part_num, None)
                                             _flush_checkpoint(force=False)
                                             break
+                                        except JboxUploadAbortedError:
+                                            _rollback_attempt_progress()
+                                            if bg_session_expired is not None:
+                                                raise bg_session_expired
+                                            raise _UploadStopped()
                                         except JboxSessionExpiredError:
+                                            _rollback_attempt_progress()
                                             stop_event.set()
                                             with ctx_lock:
                                                 ctx_cond.notify_all()
@@ -1169,8 +1271,14 @@ class ResumableUploader:
                                             JboxTransferError,
                                             requests.RequestException,
                                         ) as exc:
+                                            _rollback_attempt_progress()
                                             last_exc = exc
                                             if attempt >= self.max_retries:
+                                                tqdm.write(
+                                                    f"❌ [{display_name}] 分片 {part_num}/{chunk_count} "
+                                                    f"重试 {self.max_retries} 次后仍失败 "
+                                                    f"({type(exc).__name__}: {exc})"
+                                                )
                                                 stop_event.set()
                                                 with ctx_lock:
                                                     ctx_cond.notify_all()
@@ -1184,6 +1292,11 @@ class ResumableUploader:
                                                 delay = min(2 ** attempt, 30) * random.uniform(
                                                     0.75, 1.25
                                                 )
+                                            tqdm.write(
+                                                f"⚠️ [{display_name}] 分片 {part_num}/{chunk_count} "
+                                                f"第 {attempt + 1}/{self.max_retries + 1} 次上传失败 "
+                                                f"({type(exc).__name__}: {exc})，{delay:.1f}s 后重试..."
+                                            )
                                             if stop_event.wait(delay):
                                                 if bg_session_expired is not None:
                                                     raise bg_session_expired
@@ -2142,7 +2255,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--force-repack", action="store_true", help="忽略本地已有归档，强制重新打包")
     parser.add_argument("--force-upload", action="store_true", help="忽略远端同名同大小跳过检查，强制重传")
     parser.add_argument("--keep-temp", action="store_true", help="上传完成后保留本地临时归档")
-    parser.add_argument("--speedtest", action="store_true", help="正式上传前先进行 10 MiB 测速")
+    parser.add_argument("--speedtest", action="store_true", help="正式上传前先进行 16 MiB 测速")
     parser.add_argument("--dry-run", action="store_true", help="仅预览传输计划与体积，不要求凭证也不上传")
     return parser
 
