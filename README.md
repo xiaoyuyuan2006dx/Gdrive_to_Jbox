@@ -25,7 +25,13 @@ REMOTE_DIR = "/colab_transfer" #@param {type:"string"}
 运行第三个代码块：
 运行然后交互式填写token即可
 
+# 配套浏览器扩展分支（`feat/jbox-extension`）
+本仓库的 `main` 与 [`feat/jbox-extension`](https://github.com/xiaoyuyuan2006dx/Gdrive_to_Jbox/tree/feat/jbox-extension) 为上下游互补关系：
+- **`main` 分支（当前）**：专注 Google Drive → Jbox 高速流式打包上传；
+- **[`feat/jbox-extension`](https://github.com/xiaoyuyuan2006dx/Gdrive_to_Jbox/tree/feat/jbox-extension) 分支**：配套 Chrome / Edge 预览增强扩展（`jbox_extension/`），专注弥补交大云盘在批量看图、压缩包免下载秒开（兼容本分支上传的 `.zip` / `.tar`）、代码与 Markdown 阅读及界面美化方面的短板，不集成原盘已有的分享与管理功能。详见该分支下的 [`jbox_extension/README.md`](https://github.com/xiaoyuyuan2006dx/Gdrive_to_Jbox/blob/feat/jbox-extension/jbox_extension/README.md)。
+
 ---
 
 > 2026.11.22 py更新为v2。修改了py打包逻辑为多线程，提升打包速率
 > 2026.11.28 py更新为v3：优化跨国高延迟上传吞吐（持久化线程池复用 HTTPS 长连接、滑动窗口后台预签分片、节流断点落盘、默认并发 16 / 分片 16 MiB），并同步更新 `colab_transfer.ipynb`
+> 2026.12.01 新增 `feat/jbox-extension` 分支：配套交大云盘预览增强扩展（Jbox Stream Previewer）
